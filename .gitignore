@@ -10,3 +10,4 @@
 .env
 LibrarySystem/PresentationLayer/output.txt
 md/
+.gitignore
