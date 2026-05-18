@@ -19,6 +19,8 @@ public class MemberService : IMemberService
     public async Task<Member> AddMember(string memberName, string email, string phoneNumber, MembershipType membershipType)
     {
         if (string.IsNullOrWhiteSpace(memberName)) throw new ArgumentException("Member name is required.");
+        if (!System.Text.RegularExpressions.Regex.IsMatch(memberName, @"^[A-Za-z\s]+$"))
+            throw new ArgumentException("Member name should contain only letters.");
         if (string.IsNullOrWhiteSpace(email)) throw new ArgumentException("Email is required.");
         if (string.IsNullOrWhiteSpace(phoneNumber)) throw new ArgumentException("Phone number is required.");
         if (!System.Text.RegularExpressions.Regex.IsMatch(phoneNumber, @"^[6-9]\d{9}$"))

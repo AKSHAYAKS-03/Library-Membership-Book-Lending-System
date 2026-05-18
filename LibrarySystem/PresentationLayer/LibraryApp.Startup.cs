@@ -6,13 +6,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Models.Entities;
 using Models.Enums;
 
-//partial class with startup logic 
+// Startup entry point for the console app.
 internal static partial class LibraryApp
 {
-    //async method 
-    public static async Task RunAsync(string[] args) 
+    public static async Task RunAsync(string[] args)
     {
-        var services = new ServiceCollection(); // create a service collection
+        // Registering the services for dependency injection.
+        var services = new ServiceCollection();
 
         string connectionString;
         try
@@ -25,12 +25,11 @@ internal static partial class LibraryApp
             return;
         }
 
-        //to connect to the database
+        // Register the DbContext so EF Core can create database sessions.
         services.AddDbContext<LibraryDbContext>(options =>
             options.UseNpgsql(connectionString));
 
-
-        //registering services
+        // Register business-layer services for dependency injection.
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IMemberService, MemberService>();
         services.AddScoped<IBookService, BookService>();
@@ -38,14 +37,11 @@ internal static partial class LibraryApp
         services.AddScoped<IBorrowingService, BorrowingService>();
         services.AddScoped<IReportService, ReportService>();
 
-        //build the service provider
+        // Build the provider once so the app can resolve dependencies.
         var serviceProvider = services.BuildServiceProvider();
 
-        //create a scope
-        // One object per request/scope
-        // Without scoped: multiple DbContexts created at the same time which is not thread-safe   
+        // One scope keeps the app's DbContext and services alive together ( multiple dbcontext instances are not needed).
         using var scope = serviceProvider.CreateScope();
-
 
         //get the services
         var authService = scope.ServiceProvider.GetRequiredService<IAuthService>();
@@ -88,6 +84,7 @@ internal static partial class LibraryApp
             Account? account;
             try
             {
+                // LoginService returns null for invalid credentials.
                 account = await authService.Login(username, password);
             }
             catch (InvalidOperationException ex)

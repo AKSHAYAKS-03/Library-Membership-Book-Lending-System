@@ -38,7 +38,19 @@ internal static partial class LibraryApp
             var input = Console.ReadLine();
             if (!string.IsNullOrWhiteSpace(input))
                 return input.Trim();
+            // Keep asking until the user enters something useful.
             Console.WriteLine("Error: This field is required and cannot be empty.");
+        }
+    }
+    static string ReadName(string prompt)
+    {
+        while (true)
+        {
+            var name = ReadRequiredString(prompt);
+            // Simple name validation for cleaner member data.
+            if (System.Text.RegularExpressions.Regex.IsMatch(name, @"^[A-Za-z\s]+$"))
+                return name;
+            Console.WriteLine("Error: Please enter a valid name (letters only).");
         }
     }
 
@@ -47,6 +59,7 @@ internal static partial class LibraryApp
         while (true)
         {
             var email = ReadRequiredString(prompt);
+            // Lightweight email check is enough for this console app.
             if (email.Contains("@") && email.Contains("."))
                 return email;
             Console.WriteLine("Error: Please enter a valid email address (e.g., name@example.com).");
@@ -58,6 +71,7 @@ internal static partial class LibraryApp
         while (true)
         {
             var phone = ReadRequiredString(prompt);
+            // Indian mobile numbers start with 6-9 and have 10 digits.
             if (System.Text.RegularExpressions.Regex.IsMatch(phone, @"^[6-9]\d{9}$"))
                 return phone;
             Console.WriteLine("Error: Please enter a valid 10-digit Indian mobile number starting with 6-9.");
@@ -102,6 +116,7 @@ internal static partial class LibraryApp
 
     static void PrintFriendlyException(Exception ex)
     {
+        // Convert service exceptions into user-friendly messages.
         switch (ex)
         {
             case DuplicateBorrowingException duplicateBorrowing:
@@ -135,6 +150,7 @@ internal static partial class LibraryApp
     static void ShowSystemGuide()
     {
         PrintHeader("Things To Know");
+        // Show the key borrowing rules before the user starts using the system.
         Console.WriteLine("Members:");
         Console.WriteLine("- Basic: 2 books for 7 days");
         Console.WriteLine("- Student: 3 books for 10 days");
@@ -154,6 +170,7 @@ internal static partial class LibraryApp
     {
         if (role == UserRole.Admin)
         {
+            // Admins need the operational rules, not the member plan details.
             PrintSystemMessage("Admin quick guide:");
             Console.WriteLine("- Manage members, books, borrowings, fines, and reports.");
             Console.WriteLine("- Borrowing is blocked for inactive/deactivated members.");
@@ -164,6 +181,7 @@ internal static partial class LibraryApp
         PrintSystemMessage("Member quick guide:");
         if (membershipType.HasValue)
         {
+            // Membership tier controls borrow limit and loan period.
             Console.WriteLine($"- Your plan: {membershipType.Value}.");
             Console.WriteLine($"- Borrow limit: {GetBorrowLimit(membershipType.Value)} books.");
             Console.WriteLine($"- Borrow duration: {GetBorrowDuration(membershipType.Value)} days.");
@@ -176,6 +194,7 @@ internal static partial class LibraryApp
     static void ShowMembershipPlans()
     {
         PrintSystemMessage("Membership limits and borrow duration:");
+        // Keep these values aligned with the rules enforced in the service layer.
         Console.WriteLine("- Basic: 2 books, 7 days");
         Console.WriteLine("- Student: 3 books, 10 days");
         Console.WriteLine("- Premium: 5 books, 15 days");
@@ -194,6 +213,7 @@ internal static partial class LibraryApp
 
         while (true)
         {
+            // Numbered selection keeps user input simple and avoids typing IDs manually.
             Console.WriteLine($"\n--- Selection List: {prompt} ---");
             for (int i = 0; i < items.Count; i++)
             {
@@ -208,6 +228,7 @@ internal static partial class LibraryApp
                     return items[choice - 1];
                 if (choice == items.Count + 1)
                 {
+                    // Returning null here means the user explicitly cancelled.
                     PrintSystemMessage($"{prompt} selection cancelled.");
                     return null;
                 }
@@ -218,6 +239,7 @@ internal static partial class LibraryApp
 
     static int GetBorrowLimit(MembershipType type)
     {
+        // Borrow limit depends on the membership tier.
         return type switch
         {
             MembershipType.Basic => 2,
@@ -229,6 +251,7 @@ internal static partial class LibraryApp
 
     static int GetBorrowDuration(MembershipType type)
     {
+        // Different membership tiers get different loan periods.
         return type switch
         {
             MembershipType.Basic => 7,
@@ -255,6 +278,7 @@ internal static partial class LibraryApp
             return null;
         }
 
+        // Group copies so the user picks a title first, then we select a copy.
         var distinctBooks = availableCopies
             .Select(c => c.Book)
             .Where(b => b != null)
@@ -282,6 +306,7 @@ internal static partial class LibraryApp
     static async Task<Borrowing?> SelectActiveBorrowing(IBorrowingService borrowingService, int memberId)
     {
         var history = await borrowingService.GetMemberBorrowingHistory(memberId);
+        // Only active borrowings can be returned.
         var active = history.Where(b => b.BorrowingStatus == BorrowingStatus.Active).ToList();
         if (!active.Any())
         {
@@ -323,6 +348,7 @@ internal static partial class LibraryApp
         }
 
         var copies = await bookService.GetCopiesByBookId(book.BookId);
+        // A book can exist even when every copy is borrowed or damaged.
         if (!copies.Any())
         {
             PrintError($"No copies are available for '{book.Title}'.");

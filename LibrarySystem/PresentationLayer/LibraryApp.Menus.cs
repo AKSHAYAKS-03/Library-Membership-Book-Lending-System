@@ -13,6 +13,7 @@ internal static partial class LibraryApp
         IFineService fineService,
         IReportService reportService)
     {
+        // Admin menu for the system.
         PrintHeader("Admin Guidance");
         ShowRoleGuide(UserRole.Admin);
         Pause();
@@ -85,6 +86,7 @@ internal static partial class LibraryApp
         }
 
         var memberId = account.Member.MemberId;
+        // Show borrowing rules before the member starts using the menus.
         PrintHeader("Member Guidance");
         ShowRoleGuide(UserRole.Member, account.Member.MembershipType);
         Pause();
@@ -113,6 +115,7 @@ internal static partial class LibraryApp
                 switch (choice)
                 {
                     case "1":
+                        // Profile view also shows current borrowing and due status.
                         PrintHeader("My Profile");
                         Console.WriteLine($"Member Name: {account.Member.MemberName}");
                         Console.WriteLine($"Email:       {account.Member.Email}");
@@ -121,9 +124,11 @@ internal static partial class LibraryApp
                         Console.WriteLine($"Joined:      {account.Member.DateCreated:d}");
                         PrintDivider();
 
+                        // borrowing history to derive active borrowings.
                         var activeB = await borrowingService.GetMemberBorrowingHistory(memberId);
                         var currentlyActive = activeB.Where(b => b.BorrowingStatus == BorrowingStatus.Active).ToList();
 
+                        // These values come from the membership rules.
                         int limit = GetBorrowLimit(account.Member.MembershipType);
                         int duration = GetBorrowDuration(account.Member.MembershipType);
 
@@ -291,6 +296,7 @@ internal static partial class LibraryApp
 
                     case "7":
                         PrintHeader("My Pending Fines");
+                        // Pending fines are final; overdue active books are only accrued for now.
                         var pendingFines = await fineService.GetPendingFines(memberId);
 
                         var memberHistory = await borrowingService.GetMemberBorrowingHistory(memberId);
@@ -378,6 +384,7 @@ internal static partial class LibraryApp
                         break;
 
                     case "10":
+                        // Account deletion is intentionally guarded because it is irreversible.
                         Console.WriteLine("WARNING: This will permanently delete your account and profile.");
                         Console.Write("Are you sure you want to proceed? (yes/no): ");
                         if (Console.ReadLine()?.ToLower() == "yes")
@@ -412,6 +419,7 @@ internal static partial class LibraryApp
     {
         while (true)
         {
+            // Admins manage members.
             PrintHeader("Member Management");
             Console.WriteLine("1. Add Member");
             Console.WriteLine("2. View All Members");
@@ -431,7 +439,8 @@ internal static partial class LibraryApp
                 switch (choice)
                 {
                     case "1":
-                        var name = ReadRequiredString("Member Name: ");
+                        // Basic validation keeps bad member data out of the database.
+                        var name = ReadName("Member Name: ");
                         var email = ReadEmail("Email: ");
                         var phone = ReadPhone("Phone Number: ");
                         Console.Write("Membership Type (0=Basic, 1=Student, 2=Premium): ");
@@ -466,6 +475,7 @@ internal static partial class LibraryApp
                         break;
 
                     case "5":
+                        // Status updates should only happen after selecting a real member.
                         var mUpdate = await SelectMember(memberService);
                         if (mUpdate == null)
                         {
@@ -501,6 +511,7 @@ internal static partial class LibraryApp
                         break;
 
                     case "7":
+                        // Deletion is a separate action because it can remove linked data.
                         var mDelete = await SelectMember(memberService);
                         if (mDelete == null)
                         {
@@ -576,6 +587,7 @@ internal static partial class LibraryApp
                 switch (choice)
                 {
                     case "1":
+                        // A category must be selected before the book can be created.
                         var selectedCat = await SelectCategory(bookService);
                         if (selectedCat == null)
                         {
@@ -596,6 +608,7 @@ internal static partial class LibraryApp
                         break;
 
                     case "2":
+                        // Copies are separate from titles so inventory stays accurate.
                         var bookToCopy = await SelectBook(bookService);
                         if (bookToCopy == null)
                         {
@@ -644,6 +657,7 @@ internal static partial class LibraryApp
                         break;
 
                     case "5":
+                        // Damaged/unavailable copies should not be borrowable.
                         var selectedCopy = await SelectCopyFromBook(bookService);
                         if (selectedCopy == null)
                         {
@@ -685,6 +699,7 @@ internal static partial class LibraryApp
 
     static async Task HandleBorrowBook(IMemberService memberService, IBookService bookService, IBorrowingService borrowingService)
     {
+        // Damaged copies: hidden from borrowing because they are not Available
         PrintHeader("Borrow a Book");
 
         var selectedMember = await SelectMember(memberService);
@@ -705,6 +720,7 @@ internal static partial class LibraryApp
 
         try
         {
+            // BorrowingService enforces business rules and uses a transaction.
             PrintSystemMessage($"System: Processing borrowing for '{selectedMember.MemberName}'...");
             var borrowing = await borrowingService.BorrowBook(selectedMember.MemberId, selectedCopy.CopyId);
             PrintSuccess($"Successfully borrowed '{selectedCopy.Book?.Title}'!");
@@ -760,6 +776,7 @@ internal static partial class LibraryApp
 
         try
         {
+            // Returning late can create a fine record automatically.
             PrintSystemMessage($"System: Processing return for '{borrowing.Book?.Title}'...");
             var result = await borrowingService.ReturnBook(borrowing.BorrowId, DateTime.UtcNow);
             PrintSuccess("Book returned successfully!");
@@ -779,6 +796,7 @@ internal static partial class LibraryApp
     {
         while (true)
         {
+            // Fine management.
             PrintHeader("Fine Management");
             Console.WriteLine("1. View Pending Fines");
             Console.WriteLine("2. Pay Fine");
@@ -793,6 +811,7 @@ internal static partial class LibraryApp
                 switch (choice)
                 {
                     case "1":
+                        // Show unpaid fines only.
                         var member = await SelectMember(memberService);
                         if (member == null)
                         {
@@ -817,6 +836,7 @@ internal static partial class LibraryApp
                         break;
 
                     case "2":
+                        // Payment only works for finalized unpaid fine records.
                         var fMember = await SelectMember(memberService);
                         if (fMember == null)
                         {
@@ -840,6 +860,7 @@ internal static partial class LibraryApp
                         break;
 
                     case "3":
+                        // Full history is useful for support and auditing.
                         var historyMember = await SelectMember(memberService);
                         if (historyMember == null)
                         {
@@ -884,6 +905,7 @@ internal static partial class LibraryApp
     {
         while (true)
         {
+            // Reports are readonly summaries for admin oversight.
             Console.Clear();
             Console.WriteLine("===== Reports =====");
             Console.WriteLine("1. Currently Borrowed Books");
@@ -959,6 +981,7 @@ internal static partial class LibraryApp
                         break;
 
                     case "5":
+                        // Availability by category is a separate report path.
                         var category = await SelectCategory(bookService);
                         if (category == null)
                         {
@@ -983,6 +1006,7 @@ internal static partial class LibraryApp
                         break;
 
                     case "6":
+                        // Borrowing history is memberspecific, so select the member first.
                         var histMember = await SelectMember(memberService);
                         if (histMember == null)
                         {
@@ -1007,6 +1031,7 @@ internal static partial class LibraryApp
                         break;
 
                     case "7":
+                        // Summary gives a quick roll-up of activity and payments.
                         var summMember = await SelectMember(memberService);
                         if (summMember == null)
                         {
@@ -1054,7 +1079,7 @@ internal static partial class LibraryApp
         ShowMembershipPlans();
         try
         {
-            var name = ReadRequiredString("Full Name: ");
+            var name = ReadName("Full Name: ");
             var email = ReadEmail("Email: ");
             var phone = ReadPhone("Phone Number: ");
 
