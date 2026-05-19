@@ -26,19 +26,50 @@ public class MemberService : IMemberService
         if (!System.Text.RegularExpressions.Regex.IsMatch(phoneNumber, @"^[6-9]\d{9}$"))
             throw new ArgumentException("Invalid Indian mobile number. Must be 10 digits starting with 6-9.");
 
+        var normalizedEmail = email.Trim();
+        var normalizedPhoneNumber = phoneNumber.Trim();
+
+        if (await _context.Members.AnyAsync(m => m.Email == normalizedEmail))
+            throw new InvalidOperationException("A member with this email already exists.");
+
+        if (await _context.Members.AnyAsync(m => m.PhoneNumber == normalizedPhoneNumber))
+            throw new InvalidOperationException("A member with this phone number already exists.");
+
         var member = new Member
         {
             MemberName = memberName.Trim(),
-            Email = email.Trim(),
-            PhoneNumber = phoneNumber.Trim(),
+            Email = normalizedEmail,
+            PhoneNumber = normalizedPhoneNumber,
             MembershipType = membershipType,
             MembershipStatus = MembershipStatus.Active,
             DateCreated = DateTime.UtcNow
         };
 
         _context.Members.Add(member);
-        await _context.SaveChangesAsync();
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            throw new InvalidOperationException(GetDatabaseErrorMessage(ex), ex);
+        }
+
         return member;
+    }
+
+    private static string GetDatabaseErrorMessage(DbUpdateException ex)
+    {
+        var message = ex.InnerException?.Message ?? ex.Message;
+
+        if (message.Contains("duplicate key value violates unique constraint", StringComparison.OrdinalIgnoreCase))
+            return "A member with the same email or phone number already exists.";
+
+        if (message.Contains("check constraint", StringComparison.OrdinalIgnoreCase))
+            return "The member details were rejected by the database validation rules.";
+
+        return $"Unable to save member details: {message}";
     }
 
     public async Task<Member?> GetMemberById(int memberId)

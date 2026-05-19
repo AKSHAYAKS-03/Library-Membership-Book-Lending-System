@@ -1,5 +1,6 @@
 using BusinessLayer.Exceptions;
 using BusinessLayer.Interfaces;
+using Microsoft.EntityFrameworkCore;
 using Models.Entities;
 using Models.Enums;
 
@@ -139,6 +140,9 @@ internal static partial class LibraryApp
                 break;
             case InvalidOperationException invalidOperation:
                 PrintError(invalidOperation.Message);
+                break;
+            case DbUpdateException dbUpdate:
+                PrintError($"Database save failed: {dbUpdate.InnerException?.Message ?? dbUpdate.Message}");
                 break;
             default:
                 PrintError($"System error: {ex.Message}");
