@@ -59,7 +59,6 @@ internal static partial class LibraryApp
         while (true)
         {
             var email = ReadRequiredString(prompt);
-            // Lightweight email check is enough for this console app.
             if (email.Contains("@") && email.Contains("."))
                 return email;
             Console.WriteLine("Error: Please enter a valid email address (e.g., name@example.com).");
@@ -116,7 +115,7 @@ internal static partial class LibraryApp
 
     static void PrintFriendlyException(Exception ex)
     {
-        // Convert service exceptions into user-friendly messages.
+        // Converting service exceptions into user-friendly messages.
         switch (ex)
         {
             case DuplicateBorrowingException duplicateBorrowing:
@@ -348,7 +347,6 @@ internal static partial class LibraryApp
         }
 
         var copies = await bookService.GetCopiesByBookId(book.BookId);
-        // A book can exist even when every copy is borrowed or damaged.
         if (!copies.Any())
         {
             PrintError($"No copies are available for '{book.Title}'.");

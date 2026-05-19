@@ -384,7 +384,7 @@ internal static partial class LibraryApp
                         break;
 
                     case "10":
-                        // Account deletion is intentionally guarded because it is irreversible.
+                        // Account deletion.
                         Console.WriteLine("WARNING: This will permanently delete your account and profile.");
                         Console.Write("Are you sure you want to proceed? (yes/no): ");
                         if (Console.ReadLine()?.ToLower() == "yes")
@@ -439,7 +439,7 @@ internal static partial class LibraryApp
                 switch (choice)
                 {
                     case "1":
-                        // Basic validation keeps bad member data out of the database.
+                        // Basic validation.
                         var name = ReadName("Member Name: ");
                         var email = ReadEmail("Email: ");
                         var phone = ReadPhone("Phone Number: ");
